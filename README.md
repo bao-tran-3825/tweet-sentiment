@@ -8,7 +8,7 @@ fine-tuned a DistilBERT transformer, compared them on the same test set, and loo
 - ✅ Data exploration, cleaning and fixed splits
 - ✅ Baseline: TF-IDF + logistic regression (80.6% test accuracy)
 - ✅ Transformer: fine-tuned DistilBERT (85.0% test accuracy)
-- 🚧 Error analysis: in progress
+- ✅ Error analysis
 
 ## Data
 I used [Sentiment140](https://www.kaggle.com/datasets/kazanova/sentiment140), which has 1.6 million tweets from 2009 labeled positive or negative.
@@ -33,6 +33,11 @@ I fine-tuned `distilbert-base-uncased` on Kaggle GPUs for 2 epochs, with a learn
 The best epoch was picked using the validation set.
 
 I tested each model only once, on the test set it had never seen.
+
+**Error analysis** ([07_error_analysis](notebooks/07_error_analysis.ipynb)): I put both models' test predictions side by side and split the mistakes into three groups:
+1,862 tweets only the baseline got wrong, 992 only DistilBERT got wrong, and 2,012 both got wrong.
+I read 50 random tweets from each group and gave each one a category (negation, contrast, sarcasm, implied sentiment, wrong label, no sentiment, slang, other).
+Then I checked the main finding on all 20,000 test tweets by searching for negation and contrast words.
 
 ## Results
 
@@ -64,23 +69,34 @@ The baseline ran on a MacBook Pro (Apple M2 Pro, 32 GB RAM). DistilBERT ran on 2
 ### Both models
 - **Wrong labels limit accuracy.** When I checked 50 random tweets by hand ([01_explore_data](notebooks/01_explore_data.ipynb)), about 10% had the wrong label and 12% had no real sentiment. So no model can get close to 100% on this data.
 
+### Error analysis
+- **DistilBERT's lead is biggest when context matters.** It removes 21% of the baseline's mistakes on tweets without negation or contrast words, 25% on tweets with negation, 27% with contrast, and 30% with both. In my hand-labelled sample, 22 of the 50 tweets that only the baseline got wrong needed context to read.
+- **DistilBERT is still better on ordinary tweets.** Its lead is larger on negation and contrast, but it does not come only from them.
+- **Many of the remaining mistakes are wrong labels.** In my samples, 22 of 50 tweets that both models got wrong had the wrong label, and so did 12 of 50 tweets that only DistilBERT got wrong (so DistilBERT was actually right). When both models were at least 80% sure and both disagreed with the label, the label was wrong in 16 of 20 tweets I checked.
+- **Implied sentiment is still hard for both models.** In "My rents are letting me go to the concert wednesday" the feeling comes from the situation, not from the words, and both models called it negative. On tweets with none of the baseline's 200 strongest words, DistilBERT's lead (21%) was no bigger than average.
+
+| Lead by tweet type (all 20,000 test tweets) | Mistake types (50 tweets per group) |
+|---|---|
+| ![Error reduction by tweet type](results/error_analysis_keywords.png) | ![Error categories](results/error_categories.png) |
+
 ## Limitations
 - Some labels are wrong, so part of the remaining error comes from the labels, not the models.
 - Every tweet has to be positive or negative, even tweets with no sentiment.
 - The data is from 2009, and some non-English tweets are garbled because of an encoding error in the original file.
 - The baseline only understands word order through word pairs. DistilBERT is harder to explain and needs a GPU to train.
+- The error categories are my own judgment on small samples (50 tweets per group), so they show a direction, not exact sizes.
 
 ## Project structure
 ```
 data/          dataset and splits (not in the repo)
-notebooks/     01 exploration · 02 splits · 03 baseline · 04–06 transformer
+notebooks/     01 exploration · 02 splits · 03 baseline · 04–06 transformer · 07 error analysis
 src/           shared preprocessing code
-results/       tuning tables, test predictions, figures, training logs
+results/       tuning tables, test predictions, figures, training logs, error analysis
 ```
-
 ## How to reproduce
 1. Create a virtual environment and run `pip install -r requirements.txt`.
 2. Download the dataset into `data/` (see Data above).
 3. Run notebooks 01, 02 and 03 on your computer.
 4. Upload `data/splits/` and `src/preprocess.py` as a Kaggle dataset, then run notebooks 05 and 06 on a Kaggle GPU.
-   The fine-tuned model (~268 MB) is not in the repository.
+   The fine-tuned model (~268 MB) is not in the repository, but you can download it from [Hugging Face](https://huggingface.co/Satoru3825/distilbert-tweet-sentiment).
+5. Run notebook 07 on your computer. It uses the test predictions saved in `results/`.
