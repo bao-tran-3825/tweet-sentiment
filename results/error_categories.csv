@@ -1,0 +1,9 @@
+category,Only baseline wrong,Only DistilBERT wrong,Both wrong
+Implied sentiment,13,5,9
+Negation,3,2,0
+Contrast,4,4,3
+Sarcasm or irony,2,4,0
+Label noise,3,12,22
+No real sentiment,4,8,5
+"Slang, typos, emoticon text",9,7,7
+Other,12,8,4
